@@ -4,10 +4,11 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 
 type FileObject = {
+  originalName: string;
   name: string;
   url: string;
   size: number;
-  lastModified: string;
+  time: string;
 };
 
 const imageExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
@@ -20,7 +21,6 @@ export default function StoragePage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
 
-  // const backend = "http://192.168.0.208:4000";
   const backend = "http://localhost:4000";
   // const backend = "http://192.168.1.3:4001";
   // const backend = "https://bucket.umangsailor.com";
@@ -51,13 +51,16 @@ export default function StoragePage() {
       formData.append("files", file);
     }
     formData.append("bucket", "testing");
+    // formData.append("randomName", "false"); // Uncomment to preserve original filenames
 
     setLoading(true);
     try {
-      await fetch(`${backend}/upload`, {
+      const response = await fetch(`${backend}/upload`, {
         method: "POST",
         body: formData,
       });
+      const data = await response.json();
+      console.log("Upload response:", data);
       setSelectedFiles(null);
       await fetchFiles();
     } catch (err) {
@@ -228,8 +231,16 @@ export default function StoragePage() {
                         {f.name}
                       </a>
                     )}
-                    <p className="text-sm text-gray-500 mb-2">
-                      {(f.size / 1024).toFixed(2)} KB
+                    <p className="text-sm text-gray-700 font-medium mb-1">
+                      {f.originalName !== f.name && (
+                        <span className="text-gray-500">Original: {f.originalName}</span>
+                      )}
+                    </p>
+                    <p className="text-sm text-gray-500 mb-1">
+                      Size: {(f.size / 1024).toFixed(2)} KB
+                    </p>
+                    <p className="text-xs text-gray-400 mb-2">
+                      Uploaded: {new Date(f.time).toLocaleString()}
                     </p>
                     <button
                       onClick={() => deleteFile(f.name)}
